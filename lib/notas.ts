@@ -1,11 +1,30 @@
-import { eq } from "drizzle-orm";
+import { and, eq, ilike, or } from "drizzle-orm";
 import { db } from "@/db";
 import { notas } from "@/db/schema";
 
 export type Nota = typeof notas.$inferSelect;
 
-export async function obtenerNotas(): Promise<Nota[]> {
-    return db.select().from(notas).where(eq(notas.archivada, false)).orderBy(notas.id);
+// En LIKE/ILIKE, % = "cualquier texto" y _ = "un carácter".
+// Se escapan (junto con \) para buscarlos como texto normal.
+function escaparLike(texto: string) {
+    return texto.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+export async function obtenerNotas(busqueda?: string): Promise<Nota[]> {
+    const q = busqueda?.trim();
+    const patron = q ? `%${escaparLike(q)}%` : undefined;
+
+    return db
+        .select()
+        .from(notas)
+        .where(
+            and(
+                eq(notas.archivada, false),
+                // and() ignora el undefined: sin búsqueda solo queda "no archivada"
+                patron ? or(ilike(notas.titulo, patron), ilike(notas.contenido, patron)) : undefined,
+            ),
+        )
+        .orderBy(notas.id);
 }
 
 export async function obtenerNota(id: number): Promise<Nota | undefined> {

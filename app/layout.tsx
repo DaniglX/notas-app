@@ -1,6 +1,7 @@
 import Link from "next/link";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { RegistrarServiceWorker } from "@/components/RegistrarServiceWorker";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,7 +17,16 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Notas App",
   description: "App de notas creada con Next.js",
+  // Etapa 6b: para que iPhone (Safari) también la trate como app
+  appleWebApp: { capable: true, title: "Notas", statusBarStyle: "default" },
+  icons: { apple: "/icon-192.png" },
 };
+
+// Etapa 6b: color de la barra del sistema en el celular
+export const viewport: Viewport = {
+  themeColor: "#2563eb",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -32,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
           {children}
         </div>
+        <RegistrarServiceWorker />
       </body>
     </html>
   );

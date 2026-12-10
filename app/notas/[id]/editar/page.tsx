@@ -14,8 +14,16 @@ async function Editar({
 
     return (
         <FormularioEditarNota
-            key={`${nota.id}-${nota.titulo}-${nota.contenido}`} // Reto 2 de la 5a: al cambiar de nota, el formulario empieza limpio
-            nota={{ id: nota.id, titulo: nota.titulo, contenido: nota.contenido }}
+            // key: cambia si cambia la nota o su contenido → React crea un formulario nuevo
+            // (no arrastra errores de otra nota ni muestra datos viejos tras editar)
+            key={`${nota.id}-${nota.titulo}-${nota.contenido}-${nota.latitud}-${nota.longitud}`}
+            nota={{
+                id: nota.id,
+                titulo: nota.titulo,
+                contenido: nota.contenido,
+                latitud: nota.latitud,
+                longitud: nota.longitud,
+            }}
         />
     );
 }

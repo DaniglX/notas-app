@@ -3,10 +3,17 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { editarNotaAction, type EstadoFormulario } from "@/app/notas/actions";
+import { BotonUbicacion } from "@/components/BotonUbicacion";
 
 type Props = {
     // Solo los datos necesarios: todo lo que recibe un Client Component llega al navegador
-    nota: { id: number; titulo: string; contenido: string };
+    nota: {
+        id: number;
+        titulo: string;
+        contenido: string;
+        latitud: number | null;
+        longitud: number | null;
+    };
 };
 
 const estadoInicial: EstadoFormulario = { error: null };
@@ -15,6 +22,12 @@ export function FormularioEditarNota({ nota }: Props) {
     // .bind(null, nota.id) crea una copia de la acción con el id ya puesto
     const accionConId = editarNotaAction.bind(null, nota.id);
     const [estado, accion, pendiente] = useActionState(accionConId, estadoInicial);
+
+    // Etapa 6a: la ubicación guardada (o null) aparece ya cargada en el botón
+    const ubicacion =
+        nota.latitud !== null && nota.longitud !== null
+            ? { latitud: nota.latitud, longitud: nota.longitud }
+            : null;
 
     return (
         <form action={accion} className="mt-4 flex max-w-xl flex-col gap-4">
@@ -39,6 +52,7 @@ export function FormularioEditarNota({ nota }: Props) {
                 defaultValue={estado.valores?.contenido ?? nota.contenido}
                 className="rounded border p-2"
             />
+            <BotonUbicacion inicial={ubicacion} />
             <div className="flex flex-wrap gap-3">
                 <button
                     type="submit"

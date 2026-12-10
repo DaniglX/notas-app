@@ -4,6 +4,14 @@ import { notas } from "@/db/schema";
 
 export type Nota = typeof notas.$inferSelect;
 
+// Etapa 6a: datos que se guardan al crear o editar (la ubicación es opcional)
+type DatosNota = {
+    titulo: string;
+    contenido: string;
+    latitud: number | null;
+    longitud: number | null;
+};
+
 // En LIKE/ILIKE, % = "cualquier texto" y _ = "un carácter".
 // Se escapan (junto con \) para buscarlos como texto normal.
 function escaparLike(texto: string) {
@@ -33,15 +41,12 @@ export async function obtenerNota(id: number): Promise<Nota | undefined> {
     return nota;
 }
 
-export async function crearNota(datos: { titulo: string; contenido: string }) {
+export async function crearNota(datos: DatosNota) {
     await db.insert(notas).values(datos);
 }
 
 // Etapa 4b. Devuelven cuántas filas cambiaron: 0 = el id no existe.
-export async function actualizarNota(
-    id: number,
-    datos: { titulo: string; contenido: string },
-) {
+export async function actualizarNota(id: number, datos: DatosNota) {
     const filas = await db
         .update(notas)
         .set(datos) // creadaEn no va aquí, así que no cambia

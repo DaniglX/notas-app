@@ -21,8 +21,24 @@ async function Detalle({
                     day: "numeric",
                     month: "long",
                     year: "numeric",
+                    timeZone: "America/Mexico_City",
                 })}
             </p>
+
+            {/* Etapa 6a: ubicación guardada, con enlace al mapa */}
+            {nota.latitud !== null && nota.longitud !== null && (
+                <p className="mt-2 text-sm">
+                    📍{" "}
+                    <a
+                        href={`https://www.openstreetmap.org/?mlat=${nota.latitud}&mlon=${nota.longitud}#map=17/${nota.latitud}/${nota.longitud}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline"
+                    >
+                        {nota.latitud.toFixed(5)}, {nota.longitud.toFixed(5)} (ver en mapa)
+                    </a>
+                </p>
+            )}
             <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                     href={`/notas/${nota.id}/editar`}

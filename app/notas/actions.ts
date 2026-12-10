@@ -14,29 +14,56 @@ export type EstadoFormulario = {
 const esquemaNota = z.object({
     titulo: z.string().trim().min(1, "El título es obligatorio").max(255),
     contenido: z.string().trim().min(1, "El contenido es obligatorio"),
+    // Etapa 6a: llegan como texto desde inputs ocultos; "" = sin ubicación
+    latitud: z.union([z.literal(""), z.coerce.number().min(-90).max(90)]),
+    longitud: z.union([z.literal(""), z.coerce.number().min(-180).max(180)]),
 });
+
+// Un id que llega del navegador también se valida: entero positivo
+const esquemaId = z.number().int().positive();
+
+// Lee y valida el formulario (lo usan crear y editar: mismas reglas)
+function leerFormulario(formData: FormData) {
+    const titulo = String(formData.get("titulo") ?? "");
+    const contenido = String(formData.get("contenido") ?? "");
+    const resultado = esquemaNota.safeParse({
+        titulo,
+        contenido,
+        latitud: String(formData.get("latitud") ?? ""),
+        longitud: String(formData.get("longitud") ?? ""),
+    });
+
+    if (!resultado.success) {
+        // Se DEVUELVE el error (no se lanza): es un error del usuario y se le muestra
+        return {
+            ok: false as const,
+            estado: { error: resultado.error.issues[0].message, valores: { titulo, contenido } },
+        };
+    }
+    const { latitud, longitud } = resultado.data;
+    const conUbicacion = latitud !== "" && longitud !== "";
+    return {
+        ok: true as const,
+        datos: {
+            titulo: resultado.data.titulo,
+            contenido: resultado.data.contenido,
+            latitud: conUbicacion ? latitud : null,
+            longitud: conUbicacion ? longitud : null,
+        },
+    };
+}
 
 export async function crearNotaAction(
     _estado: EstadoFormulario,
     formData: FormData,
 ): Promise<EstadoFormulario> {
-    const titulo = String(formData.get("titulo") ?? "");
-    const contenido = String(formData.get("contenido") ?? "");
-    const resultado = esquemaNota.safeParse({ titulo, contenido });
-    if (!resultado.success) {
-        // Se DEVUELVE el error (no se lanza): es un error del usuario y se le muestra
-        return {
-            error: resultado.error.issues[0].message,
-            valores: { titulo, contenido },
-        };
-    }
+    const r = leerFormulario(formData);
+    if (!r.ok) return r.estado;
 
-    await crearNota(resultado.data);
+    await crearNota(r.datos);
     revalidatePath("/notas");
     redirect("/notas");
 }
-// Un id que llega del navegador también se valida: entero positivo
-const esquemaId = z.number().int().positive();
 
 // Etapa 4b — EDITAR. El id no viene del formulario: se "pega" con .bind()
 // en el componente y llega como primer argumento.
@@ -47,14 +74,10 @@ export async function editarNotaAction(
 ): Promise<EstadoFormulario> {
     if (!esquemaId.safeParse(id).success) throw new Error("Id inválido");
 
-    const titulo = String(formData.get("titulo") ?? "");
-    const contenido = String(formData.get("contenido") ?? "");
-    const resultado = esquemaNota.safeParse({ titulo, contenido }); // mismas reglas que crear
-    if (!resultado.success) {
-        return { error: resultado.error.issues[0].message, valores: { titulo, contenido } };
-    }
+    const r = leerFormulario(formData);
+    if (!r.ok) return r.estado;
 
-    const cambiadas = await actualizarNota(id, resultado.data);
+    const cambiadas = await actualizarNota(id, r.datos);
     if (cambiadas === 0) throw new Error("La nota no existe");
 
     revalidatePath("/notas");
